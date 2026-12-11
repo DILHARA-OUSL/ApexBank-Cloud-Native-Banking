@@ -96,3 +96,61 @@ jobs:
 
       - name: Build production frontend
         run: npm run build
+
+  sonar:
+    name: SonarCloud Security and Quality Analysis
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+
+      - name: Prepare compiled classes and coverage
+        shell: bash
+        run: |
+          set -e
+
+          for service in \
+            discovery-server \
+            api-gateway \
+            services/auth-service \
+            services/customer-service \
+            services/payment-service \
+            services/loan-service \
+            services/notification-service
+          do
+            echo "Preparing $service"
+
+            (
+              cd "$service"
+              sed -i 's/\r$//' mvnw
+
+              bash ./mvnw -B -ntp clean \
+                org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent \
+                verify \
+                org.jacoco:jacoco-maven-plugin:0.8.16:report \
+                dependency:copy-dependencies \
+                -DoutputDirectory=target/sonar-libs
+
+              test -s target/site/jacoco/jacoco.xml
+            )
+          done
+
+      - name: SonarQube Cloud Analysis
+        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
