@@ -1,6 +1,7 @@
 package com.apexbank.notification.service;
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -10,7 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 public class SqsConsumer {
  private static final Logger log=LoggerFactory.getLogger(SqsConsumer.class);
  private final SqsClient sqs; private final ObjectMapper mapper; private final NotificationService service; private final String queue;
- public SqsConsumer(SqsClient sqs,ObjectMapper mapper,NotificationService service,@Value("${app.sqs.queue}") String queue){this.sqs=sqs;this.mapper=mapper;this.service=service;this.queue=queue;}
+ public SqsConsumer(@Qualifier("sqsClient") SqsClient sqs,ObjectMapper mapper,NotificationService service,@Value("${app.sqs.queue}") String queue){this.sqs=sqs;this.mapper=mapper;this.service=service;this.queue=queue;}
  @Scheduled(fixedDelay=2000) public void poll(){
   try{
    String url=sqs.getQueueUrl(r->r.queueName(queue)).queueUrl();
