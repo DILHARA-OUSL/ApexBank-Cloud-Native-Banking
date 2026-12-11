@@ -242,9 +242,10 @@ jobs:
           npm ci
           npm run build
 
+      
       - name: Build Docker image
         run: |
-          docker build \
+          docker build --pull --no-cache \
             -t apexbank/${{ matrix.name }}:${{ github.sha }} \
             "${{ matrix.path }}"
 
