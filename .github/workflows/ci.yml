@@ -54,9 +54,9 @@ jobs:
         run: |
           sed -i 's/\r$//' mvnw
           bash ./mvnw -B -ntp clean \
-            org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent \
+            org.jacoco:jacoco-maven-plugin:0.8.14:prepare-agent \
             verify \
-            org.jacoco:jacoco-maven-plugin:0.8.16:report
+            org.jacoco:jacoco-maven-plugin:0.8.14:report
           test -s target/site/jacoco/jacoco.xml
           echo "service=$(basename "$PWD")" >> "$GITHUB_OUTPUT"
 
@@ -155,9 +155,9 @@ jobs:
               sed -i 's/\r$//' mvnw
 
               bash ./mvnw -B -ntp clean \
-                org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent \
+                org.jacoco:jacoco-maven-plugin:0.8.14:prepare-agent \
                 verify \
-                org.jacoco:jacoco-maven-plugin:0.8.16:report \
+                org.jacoco:jacoco-maven-plugin:0.8.14:report \
                 dependency:copy-dependencies \
                 -DoutputDirectory=target/sonar-libs
 
