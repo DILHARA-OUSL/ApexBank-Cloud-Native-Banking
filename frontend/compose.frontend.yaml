@@ -1,0 +1,11 @@
+services:
+  frontend:
+    image: apexbank/frontend:1.0
+    container_name: apexbank-frontend
+    restart: unless-stopped
+    networks:
+      - apexbank-network
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - gateway

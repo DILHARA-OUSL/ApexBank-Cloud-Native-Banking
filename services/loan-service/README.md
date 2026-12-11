@@ -1,0 +1,6 @@
+# ApexBank Loan Service
+Local educational prototype. Reuse existing Maven wrapper; run setup-loan-local.ps1 and Maven clean package. Build Docker image and run on apexbank-network with .local-secrets/loan.env.
+POST /api/loans {amount,termMonths,purpose} (customer JWT); GET /api/loans/me; GET /api/loans/{loanId}; GET /api/loans/{loanId}/schedule; GET /api/loans/admin/list; GET /api/loans/admin/circuit (admin JWT).
+Loan eligibility uses self-reported monthly income and a 40% installment cap, with 12% flat annual interest; no disbursement, real credit assessment, affordability aggregation, application idempotency or repayment collection. Not production banking software.
+Customer lookup forwards the customer's JWT to the Eureka-discovered customer-service via RestClient. Missing profile returns 422; unavailable service returns 503 without a loan decision. Circuit breaker: count window 5, minimum 3 calls, failure threshold 50%, open 10s, 2 half-open calls. PENDING outbox events are saved atomically with decisions; publishing is deferred.
+Unit/integration tests use H2 and mock the customer client; verify live REST and breaker separately. Source package has not been compiled here. No secrets included.

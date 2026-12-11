@@ -1,0 +1,138 @@
+
+name: apexbank
+
+x-common: &common
+  networks:
+    - apexbank-network
+  restart: unless-stopped
+
+services:
+
+  postgres:
+    <<: *common
+    image: postgres:16
+    container_name: apexbank-postgres
+    env_file:
+      - path: .local-secrets/compose/postgres.env
+        format: raw
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  sqs:
+    <<: *common
+    image: softwaremill/elasticmq-native:1.6.14
+    container_name: apexbank-sqs
+    ports:
+      - "127.0.0.1:9325:9325"
+    volumes:
+      - ./services/notification-service/elasticmq.conf:/opt/elasticmq.conf:ro
+
+  discovery:
+    <<: *common
+    image: apexbank/discovery-server:1.0
+    container_name: apexbank-discovery
+    ports:
+      - "127.0.0.1:8761:8761"
+    env_file:
+      - path: .local-secrets/compose/discovery.env
+        format: raw
+
+  gateway:
+    <<: *common
+    image: apexbank/api-gateway:1.0
+    container_name: apexbank-gateway
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file:
+      - path: .local-secrets/compose/gateway.env
+        format: raw
+    depends_on:
+      - discovery
+
+  auth:
+    <<: *common
+    image: apexbank/auth-service:1.0
+    container_name: apexbank-auth
+    env_file:
+      - path: .local-secrets/compose/auth.env
+        format: raw
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+
+  customer:
+    <<: *common
+    image: apexbank/customer-service:1.0
+    container_name: apexbank-customer
+    env_file:
+      - path: .local-secrets/compose/customer.env
+        format: raw
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+
+  payment:
+    <<: *common
+    image: apexbank/payment-service:1.1
+    container_name: apexbank-payment
+    env_file:
+      - path: .local-secrets/compose/payment.env
+        format: raw
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      sqs:
+        condition: service_started
+
+  loan:
+    <<: *common
+    image: apexbank/loan-service:1.2
+    container_name: apexbank-loan
+    env_file:
+      - path: .local-secrets/compose/loan.env
+        format: raw
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      customer:
+        condition: service_started
+      sqs:
+        condition: service_started
+
+  notification:
+    <<: *common
+    image: apexbank/notification-service:1.0
+    container_name: apexbank-notification
+    env_file:
+      - path: .local-secrets/compose/notification.env
+        format: raw
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      sqs:
+        condition: service_started
+
+networks:
+  apexbank-network:
+    external: true
+    name: apexbank-network
+
+volumes:
+  postgres-data:
+    external: true
+    name: apexbank-postgres-data

@@ -1,0 +1,50 @@
+
+/.local-secrets/
+
+.local-secrets/
+# Secrets
+.local-secrets/
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.p12
+*.jks
+.aws/
+
+# Database backups
+*backup*.sql
+*.dump
+*.bak
+
+# Java builds
+target/
+*.class
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend builds
+node_modules/
+dist/
+coverage/
+
+# Logs
+*.log
+
+# IDE files
+.idea/
+.vscode/
+
+# Archives
+*.zip
+*.tar
+*.gz
+
+# Operating system files
+.DS_Store
+Thumbs.db
+# Development patches and temporary backups
+outbox-patch/
+*.before-outbox

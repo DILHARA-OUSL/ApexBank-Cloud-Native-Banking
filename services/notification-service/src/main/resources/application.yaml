@@ -1,0 +1,37 @@
+server:
+  port: 8085
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:55432/notification_db}
+    username: ${DB_USERNAME:notification_user}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  sqs:
+    enabled: ${SQS_ENABLED:false}
+    endpoint: ${SQS_ENDPOINT:}
+    region: ${AWS_REGION:us-east-1}
+    queue: ${SQS_QUEUE:apexbank-events}

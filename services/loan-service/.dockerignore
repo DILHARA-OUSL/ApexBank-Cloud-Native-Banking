@@ -1,0 +1,8 @@
+**/.git
+**/.env*
+**/.local-secrets
+src
+.mvn
+mvnw*
+*.ps1
+*.md
