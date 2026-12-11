@@ -1,0 +1,98 @@
+name: apexbank-aws
+
+x-common: &common
+  restart: unless-stopped
+  networks:
+    - apexbank-network
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-java: &java
+  <<: *common
+  mem_limit: 896m
+
+x-business: &business
+  <<: *java
+  depends_on:
+    - discovery
+  volumes:
+    - ./certs/global-bundle.pem:/opt/apexbank/certs/global-bundle.pem:ro
+
+services:
+  discovery:
+    <<: *java
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/discovery-server:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-discovery
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    ports:
+      - "127.0.0.1:8761:8761"
+
+  gateway:
+    <<: *java
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/api-gateway:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-gateway
+    environment:
+      EUREKA_URL: http://apexbank-discovery:8761/eureka/
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx384m"
+    depends_on:
+      - discovery
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  auth:
+    <<: *business
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/auth-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-auth
+    env_file:
+      - path: ./.local-secrets/aws/auth.env
+        format: raw
+
+  customer:
+    <<: *business
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/customer-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-customer
+    env_file:
+      - path: ./.local-secrets/aws/customer.env
+        format: raw
+
+  loan:
+    <<: *business
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/loan-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-loan
+    env_file:
+      - path: ./.local-secrets/aws/loan.env
+        format: raw
+
+  payment:
+    <<: *business
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/payment-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-payment
+    env_file:
+      - path: ./.local-secrets/aws/payment.env
+        format: raw
+
+  notification:
+    <<: *business
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/notification-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-notification
+    env_file:
+      - path: ./.local-secrets/aws/notification.env
+        format: raw
+
+  frontend:
+    <<: *common
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY}/apexbank/frontend:${IMAGE_TAG:?Set IMAGE_TAG}
+    container_name: apexbank-frontend
+    mem_limit: 128m
+    depends_on:
+      - gateway
+    ports:
+      - "127.0.0.1:3000:80"
+
+networks:
+  apexbank-network:
+    driver: bridge
