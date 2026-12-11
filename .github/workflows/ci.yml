@@ -176,3 +176,95 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@v8.3.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  container_security:
+    name: Trivy Scan - ${{ matrix.name }}
+    needs: [sonar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - name: discovery-server
+            path: discovery-server
+          - name: api-gateway
+            path: api-gateway
+          - name: auth-service
+            path: services/auth-service
+          - name: customer-service
+            path: services/customer-service
+          - name: payment-service
+            path: services/payment-service
+          - name: loan-service
+            path: services/loan-service
+          - name: notification-service
+            path: services/notification-service
+          - name: frontend
+            path: frontend
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        if: matrix.name != 'frontend'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: ${{ matrix.path }}/pom.xml
+
+      - name: Package Java application
+        if: matrix.name != 'frontend'
+        working-directory: ${{ matrix.path }}
+        run: |
+          sed -i 's/\r$//' mvnw
+          bash ./mvnw -B -ntp -DskipTests package
+
+      - name: Set up Node.js
+        if: matrix.name == 'frontend'
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        if: matrix.name == 'frontend'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t apexbank/${{ matrix.name }}:${{ github.sha }} \
+            "${{ matrix.path }}"
+
+      - name: Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: apexbank/${{ matrix.name }}:${{ github.sha }}
+          format: table
+          output: trivy-report.txt
+          severity: HIGH,CRITICAL
+          scanners: vuln
+          ignore-unfixed: false
+          exit-code: '1'
+
+      - name: Upload Trivy security report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trivy-${{ matrix.name }}
+          path: trivy-report.txt
+          retention-days: 7
+          if-no-files-found: warn
