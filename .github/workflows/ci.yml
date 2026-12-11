@@ -48,10 +48,26 @@ jobs:
           cache: maven
           cache-dependency-path: ${{ matrix.service }}/pom.xml
 
-      - name: Maven build and tests
+
+      - name: Maven build, tests and JaCoCo coverage
+        id: coverage
         run: |
           sed -i 's/\r$//' mvnw
-          bash ./mvnw -B -ntp clean verify
+          bash ./mvnw -B -ntp clean \
+            org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent \
+            verify \
+            org.jacoco:jacoco-maven-plugin:0.8.16:report
+          test -s target/site/jacoco/jacoco.xml
+          echo "service=$(basename "$PWD")" >> "$GITHUB_OUTPUT"
+
+      - name: Upload JaCoCo coverage report
+        uses: actions/upload-artifact@v6
+        with:
+          name: jacoco-${{ steps.coverage.outputs.service }}
+          path: ${{ matrix.service }}/target/site/jacoco/
+          retention-days: 7
+          if-no-files-found: error
+
 
   frontend:
     name: Build React Frontend
